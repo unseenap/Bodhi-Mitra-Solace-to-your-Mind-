@@ -64,7 +64,7 @@ export default function AboutUs() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* 1. VICE CHANCELLOR (LEFT) */}
             <div>
-              <div className="relative bg-[#F5F3FF] rounded-2xl p-6 md:p-8 border border-[#DDD6FE] shadow-sm h-full">
+              <div className="relative bg-[#FFFFFF] rounded-2xl p-6 md:p-8 border border-[#DDD6FE] shadow-sm h-full">
                 <div className="absolute top-4 right-4 w-32 h-44 md:w-40 md:h-48 rounded-lg overflow-hidden border-2 border-white shadow-lg z-10 transform">
                   <img
                     src="/images/leadership/vc.png"
@@ -153,7 +153,7 @@ export default function AboutUs() {
               </div>
 
               <div className="space-y-4">
-                <div className="bg-[#F5F3FF] rounded-xl p-5 border border-[#7C3AED]">
+                <div className="bg-[#FFFFFF] rounded-xl p-5 border border-[#7C3AED]">
                   <div className="flex">
                     <div className="w-2 h-2 bg-[#7C3AED] rounded-full mt-2 mr-4 flex-shrink-0"></div>
                     <div>

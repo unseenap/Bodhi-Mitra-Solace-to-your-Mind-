@@ -113,7 +113,34 @@ export default function Navbar() {
               <Info className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
               <span>About Us</span>
             </Link>
-            
+            <Link 
+              to="/experts"
+              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
+            >
+              <Users2 className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
+              <span>Meet Our Experts</span>
+            </Link>
+            <Link 
+              to="/faq"
+              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
+            >
+              <HelpCircle className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
+              <span>Assesment</span>
+            </Link>
+            <Link 
+              to="/contact"
+              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
+            >
+              <Mail className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
+              <span>Contact</span>
+            </Link>
+            <Link 
+              to="/privacy"
+              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
+            >
+              <Shield className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
+              <span>Privacy</span>
+            </Link>
             <Link 
               to="/faq"
               className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
@@ -122,29 +149,11 @@ export default function Navbar() {
               <span>FAQ</span>
             </Link>
             
-            <Link 
-              to="/privacy"
-              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-            >
-              <Shield className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
-              <span>Privacy</span>
-            </Link>
             
-            <Link 
-              to="/contact"
-              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-            >
-              <Mail className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
-              <span>Contact</span>
-            </Link>
+            
+            
 
-            <Link 
-              to="/experts"
-              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-            >
-              <Users2 className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
-              <span>Meet Our Experts</span>
-            </Link>
+            
 
             <div className="w-px h-6 bg-[#DDD6FE] mx-3"></div>
 

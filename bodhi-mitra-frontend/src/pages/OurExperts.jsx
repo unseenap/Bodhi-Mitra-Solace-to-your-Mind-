@@ -30,15 +30,37 @@ export default function OurExperts() {
     { name: 'Ms. Mansi Sengar', title: 'Consultant Clinical Psychologist', image: '/images/experts/mansi-sengar.svg' },
     { name: 'Ms. Nikita Yadav', title: 'Consultant Counselling Psychologist', image: '/images/experts/nikita-yadav.svg' },
     { name: 'Ms. Ritu Sahu', title: 'Consultant Counselling Psychologist', image: '/images/experts/ritu-sahu.svg' },
-    { name: 'Ms. Samiya Ayaz', title: 'Consultant Clinical Psychologist', image: '/images/experts/samiya-ayaz.svg' }
+    { name: 'Ms. Samiya Ayaz', title: 'Consultant Clinical Psychologist', image: '/images/experts/samiya-ayaz.svg' },
+    { name: 'Ms. Aarju', title: 'Consultant Clinical Psychologist', image: '/images/experts/aarju.svg' },
+    { name: 'Ms. Manshi Shukla', title: 'Consultant Clinical Psychologist', image: '/images/experts/manshi-shukla.svg' },
+    { name: 'Ms. Keny Ader Dulom', title: 'Consultant Clinical Psychologist', image: '/images/experts/keny.svg' },
+    
   ];
 
   // ✅ SECTION 4: TRAINEES
   const trainees = [
+    { name: 'Ms. Aakriti Varshney', title: 'Trainee Psychologist', image: '/images/experts/-.svg' },
+    { name: 'Ms. Vanshika Thukral', title: 'Consultant Clinical Psychologist', image: '/images/experts/vanshika-thukral.svg' },
+    { name: 'Ms. Pragya Suryavanshi', title: 'Trainee Psychologist', image: '/images/experts/.svg' },
     { name: 'Mr. Vivek Khatkar', title: 'Trainee Psychologist', image: '/images/experts/vivek-khatkar.svg' },
-    { name: 'Ms. Vanshika Thukral', title: 'Trainee Psychologist', image: '/images/experts/vanshika-thukral.svg' },
-    { name: 'Zara Khan', title: 'Trainee Psychologist' },
-    { name: 'Rohan Das', title: 'Trainee Psychologist' }
+    { name: 'Ms. Arushi Bhatt', title: 'Trainee Psychologist', image: '/images/experts/arushi.svg' },
+    
+    { name: 'Ms. Bhavika Tahiliani', title: 'Trainee Psychologist', image: '/images/experts/bhavika.svg' },
+    { name: 'Ms. Divyanshi Joon', title: 'Trainee Psychologist', image: '/images/experts/divyanshi1.svg' },
+    { name: 'Ms. Gunjan Toetia', title: 'Trainee Psychologist', image: '/images/experts/gunjan.svg' },
+    { name: 'Ms. Khushi Jindal', title: 'Trainee Psychologist', image: '/images/experts/khushi1.svg' },
+    { name: 'Ms. Khushi Lamiyan', title: 'Trainee Psychologist', image: '/images/experts/khushi2.svg' },
+    { name: 'Ms. Lekhanshi Manocha', title: 'Trainee Psychologist', image: '/images/experts/Lekhanshi.svg' },
+    { name: 'Ms. Pornima ', title: 'Trainee Psychologist', image: '/images/experts/pornima.svg' },
+    { name: 'Ms. Rishina Tyagi', title: 'Trainee Psychologist', image: '/images/experts/rishina.svg' },
+    { name: 'Ms. Tanishka Bansal', title: 'Trainee Psychologist', image: '/images/experts/tanishka.svg' },
+    { name: 'Ms. Vidushi Singh', title: 'Trainee Psychologist', image: '/images/experts/vidushi.svg' },
+    { name: 'Mrs. Neelakshi Chandra', title: 'Trainee Psychologist', image: '/images/experts/neelakshi.svg' },
+    { name: 'Ms. Avantika Choudhary', title: 'Trainee Psychologist', image: '/images/experts/avantika.svg' },
+    { name: 'Ms. Pinaaki Mohan', title: 'Trainee Psychologist', image: '/images/experts/pinaki.svg' },
+    { name: 'Ms. Mahima Verma', title: 'Trainee Psychologist', image: '/images/experts/mahima.svg' },
+    { name: 'Ms. Saloni', title: 'Trainee Psychologist', image: '/images/experts/-.svg' },
+    
   ];
 
   return (
