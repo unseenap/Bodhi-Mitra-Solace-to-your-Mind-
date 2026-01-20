@@ -207,10 +207,12 @@ export default function AboutUs() {
                 </div>
                 
                 <div className="mb-4 pt-16">
-                  <h5 className="text-lg md:text-xl font-italic text-[#11111]">From the Desk of Dean,</h5>
-                  <h5 className="text-lg md:text-xl font-italic text-[#6D28D9]">School of Humanities and Social Sciences</h5>
+                  <h5 className="text-lg md:text-xl font-italic text-[#11111]">Dean, School of Humanities and </h5>
+                  <h5 className="text-lg md:text-xl font-italic text-[#11111]"> Social Sciences</h5>
+                  {/* <h5 className="text-lg md:text-xl font-italic text-[#6D28D9]">School of Humanities and Social Sciences</h5> */}
                   <h3 className="text-lg md:text-xl font-bold text-[#312E81]">Dr. Madhav Govind</h3>
                   <p className="text-[#6D28D9]">Gautam Buddha University</p>
+                  
                   
                 </div>
                 
@@ -232,7 +234,7 @@ export default function AboutUs() {
 
             {/* 3. HOD (RIGHT) */}
             <div>
-              <div className="relative bg-[#F5F3FF] rounded-2xl p-6 md:p-8 border border-[#DDD6FE] shadow-sm h-full">
+              <div className="relative bg-[#FFFFFF] rounded-2xl p-6 md:p-8 border border-[#DDD6FE] shadow-sm h-full">
                 <div className="absolute top-4 right-4 w-32 h-44 md:w-40 md:h-48 rounded-lg overflow-hidden border-2 border-white shadow-lg z-10 transform">
                   <img
                     src="/images/leadership/hod.svg"
@@ -250,11 +252,12 @@ export default function AboutUs() {
                 </div>
                 
                 <div className="mb-4 pt-16">
-                  <h5 className="text-lg md:text-xl font-italic text-[#11111]">From the Desk of HOD, </h5>
-                  <h5 className="text-lg md:text-xl font-italic text-[#11111]">Psychology Department</h5>
+                  <h5 className="text-lg md:text-xl font-italic text-[#11111]"> HOD, Psychology Department </h5>
+                  {/* <h5 className="text-lg md:text-xl font-italic text-[#11111]">Psychology Department</h5> */}
 
                   <h3 className="text-lg md:text-xl font-bold text-[#312E81]">Dr. Anand Pratap Singh</h3>
                   <p className="text-[#6D28D9]">Gautam Buddha University</p>
+                  <br></br>
                   
                 </div>
                 
