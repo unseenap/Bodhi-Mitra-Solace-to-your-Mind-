@@ -1,10 +1,9 @@
-// controllers/emergencyController.js
-
+// src/controllers/emergencyController.js
 import Emergency from '../models/Emergency.js';
 import User from '../models/User.js';
 import { getIO } from '../config/socket.js';
 
-// Create emergency (student)
+// Create emergency
 export const createEmergency = async (req, res, next) => {
   try {
     const studentId = req.user.id;
@@ -24,19 +23,24 @@ export const createEmergency = async (req, res, next) => {
     // Create emergency
     const emergency = await Emergency.create({ student: studentId });
     
-    // Notify ALL online psychologists
+    // Get all online psychologists
     const io = getIO();
     const psychologists = await User.find({ 
       role: 'psychologist', 
       isActive: true 
     });
     
+    // Emit to each psychologist individually
     psychologists.forEach(psych => {
-      io.to(`psychologist_${psych._id}`).emit('new-emergency', {
+      const roomName = `psychologist_${psych._id}`;
+      io.to(roomName).emit('new-emergency', {
         emergencyId: emergency._id,
         studentId: emergency.student,
-        timestamp: emergency.createdAt
+        timestamp: emergency.createdAt,
+        studentName: req.user.name // Include student name
       });
+      
+      console.log(`Emitting emergency to room: ${roomName}`);
     });
     
     res.status(201).json({
@@ -48,7 +52,7 @@ export const createEmergency = async (req, res, next) => {
   }
 };
 
-// Accept emergency (psychologist self-assigns)
+// Accept emergency
 export const acceptEmergency = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -81,12 +85,29 @@ export const acceptEmergency = async (req, res, next) => {
     emergency.status = 'assigned';
     await emergency.save();
 
+    // Get student info for notification
+    const student = await User.findById(emergency.student);
+    
     // Notify student
     const io = getIO();
     io.to(`student_${emergency.student}`).emit('psychologist-accepted', {
       emergencyId: emergency._id,
       psychologistId,
       psychologistName: psychologist.name
+    });
+
+    // Notify other psychologists that emergency is taken (optional)
+    const allPsychologists = await User.find({ 
+      role: 'psychologist', 
+      isActive: true 
+    });
+    
+    allPsychologists.forEach(psych => {
+      if (psych._id.toString() !== psychologistId) {
+        io.to(`psychologist_${psych._id}`).emit('emergency-taken', {
+          emergencyId: emergency._id
+        });
+      }
     });
 
     res.status(200).json({
@@ -98,7 +119,7 @@ export const acceptEmergency = async (req, res, next) => {
   }
 };
 
-// Close emergency (psychologist)
+// Close emergency
 export const closeEmergency = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -132,7 +153,7 @@ export const closeEmergency = async (req, res, next) => {
   }
 };
 
-// Get student's emergency history
+// Get student's emergencies
 export const getMyEmergencies = async (req, res, next) => {
   try {
     const emergencies = await Emergency.find({ student: req.user.id })
@@ -162,25 +183,26 @@ export const getAssignedEmergencies = async (req, res, next) => {
     res.status(200).json({
       success: true,
       results: emergencies.length,
-       emergencies
+      data: emergencies
     });
   } catch (err) {
     next(err);
   }
 };
 
-// Get all emergencies (for admin)
+// Add this function if it doesn't exist
 export const getAllEmergencies = async (req, res, next) => {
   try {
+    // Get all emergencies with population
     const emergencies = await Emergency.find()
-      .populate('student', 'name rollNumber')
-      .populate('psychologist', 'name')
+      .populate('student', 'name email rollNumber')
+      .populate('psychologist', 'name email')
       .sort('-createdAt');
     
     res.status(200).json({
       success: true,
       results: emergencies.length,
-       emergencies
+      data: emergencies
     });
   } catch (err) {
     next(err);

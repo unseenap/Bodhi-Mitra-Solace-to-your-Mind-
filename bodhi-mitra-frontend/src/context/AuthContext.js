@@ -25,7 +25,7 @@ export const AuthProvider = ({ children, navigate }) => {
   }, []);
 
   const login = async (data) => {
-    localStorage.setItem('token', data.token);
+    // localStorage.setItem('token', data.token);
     const userData = data.data.user;
     setUser(userData);
     
@@ -39,8 +39,8 @@ export const AuthProvider = ({ children, navigate }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    // localStorage.removeItem('token');
+    // localStorage.removeItem('user');
     setUser(null);
     navigate('/login');
   };

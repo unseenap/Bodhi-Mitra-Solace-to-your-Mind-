@@ -1,13 +1,17 @@
-// utils/email.js
-
+// src/utils/email.js
 import nodemailer from 'nodemailer';
-import sgTransport from 'nodemailer-sendgrid';
 
 const sendOTPEmail = async (email, otp) => {
-  // Always use SendGrid
-  const transporter = nodemailer.createTransport(
-    sgTransport({ apiKey: process.env.SENDGRID_API_KEY })
-  );
+  // Create transporter using your email configuration
+  const transporter = nodemailer.createTransport({
+    host: process.env.EMAIL_HOST,
+    port: parseInt(process.env.EMAIL_PORT),
+    secure: process.env.EMAIL_SECURE === 'true',
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS
+    }
+  });
 
   const message = {
     from: process.env.EMAIL_FROM,

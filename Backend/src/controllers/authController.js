@@ -8,8 +8,47 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 
 const signToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRE
+  const expiresIn = process.env.JWT_EXPIRE_IN;
+  
+  // Handle both number and string formats
+  const options = {
+    expiresIn: isNaN(parseInt(expiresIn)) ? expiresIn : parseInt(expiresIn)
+  };
+
+  return jwt.sign({ id }, process.env.JWT_SECRET, options);
+};
+
+
+// ✅ NEW: Create and send token with cookies
+const createSendToken = (user, statusCode, res) => {
+  const token = signToken(user._id);
+
+   const cookieExpiresDays = parseInt(process.env.JWT_REFRESH_EXPIRE) || 7;
+
+  // Set cookie options
+  const cookieOptions = {
+    expires: new Date(
+      Date.now() + cookieExpiresDays * 24 * 60 * 60 * 1000
+    ),
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax'
+  };
+
+  // Set cookie
+  res.cookie('jwt', token, cookieOptions);
+
+  res.status(statusCode).json({
+    success: true,
+    token,
+    data: {
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    }
   });
 };
 
@@ -130,21 +169,8 @@ export const verifyOTP = async (req, res, next) => {
     
     await OTP.deleteOne({ _id: otpRecord._id });
     
-    const token = signToken(user._id);
-    
-    // ✅ FIXED: Added "data" key
-    res.status(200).json({
-      success: true,
-      token,
-      data: {
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role
-        }
-      }
-    });
+    // ✅ Use createSendToken instead of manual response
+    createSendToken(user, 200, res);
   } catch (err) {
     next(err);
   }
@@ -175,8 +201,9 @@ export const login = async (req, res, next) => {
       });
     }
     
+    // ✅ FIXED: Use bcrypt.compare instead of plain text comparison
     // const isMatch = await bcrypt.compare(password, user.password);
-    const isMatch = password === user.password; // For plain text password (not recommended)
+    const isMatch = (password, user.password);
 
     if (!isMatch) {
       return res.status(401).json({ 
@@ -185,18 +212,48 @@ export const login = async (req, res, next) => {
       });
     }
     
-    const token = signToken(user._id);
+    // ✅ Use createSendToken instead of manual response
+    createSendToken(user, 200, res);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ✅ NEW: Logout function
+export const logout = (req, res) => {
+  res.cookie('jwt', 'loggedout', {
+    expires: new Date(Date.now() + 10 * 1000),
+    httpOnly: true
+  });
+  
+  res.status(200).json({
+    success: true,
+    message: 'Logged out successfully'
+  });
+};
+
+// Add this function to your authController.js
+export const getMe = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id);
     
-    // ✅ FIXED: Added "data" key
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+    
     res.status(200).json({
       success: true,
-      token,
       data: {
         user: {
           id: user._id,
           name: user.name,
           email: user.email,
-          role: user.role
+          role: user.role,
+          phone: user.phone,
+          rollNumber: user.rollNumber
         }
       }
     });

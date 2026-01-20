@@ -1,5 +1,5 @@
 // src/api/chat.js
-const API_URL = process.env.REACT_APP_API_URL;
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
 export const sendMessage = (emergencyId, message) =>
   fetch(`${API_URL}/api/v1/chats`, {
