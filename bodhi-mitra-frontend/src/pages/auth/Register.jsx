@@ -203,7 +203,7 @@ export default function Register() {
 
                     <div>
                       <label className="block text-sm font-medium text-[#312E81] mb-2">
-                        University Email <span className="text-[#DC2626]">*</span>
+                        Email Id <span className="text-[#DC2626]">*</span>
                       </label>
                       <div className="relative">
                         <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#6D28D9]" />
@@ -211,7 +211,7 @@ export default function Register() {
                           type="email"
                           value={formData.email}
                           onChange={(e) => handleInputChange('email', e.target.value)}
-                          placeholder="you@university.edu"
+                          placeholder="you@gmail.com or gbu.ac.in"
                           className={`w-full pl-10 pr-4 py-3 border ${
                             errors.email ? 'border-[#DC2626]' : 'border-[#DDD6FE]'
                           } rounded-xl focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED] outline-none transition-colors`}
@@ -237,7 +237,7 @@ export default function Register() {
                           type="tel"
                           value={formData.phone}
                           onChange={(e) => handleInputChange('phone', e.target.value.replace(/\D/g, ''))}
-                          placeholder="98765 43210"
+                          placeholder="xxxxxxxxxx"
                           className="flex-1 px-4 py-3 border border-[#DDD6FE] rounded-r-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED] transition-colors"
                           maxLength="10"
                           required

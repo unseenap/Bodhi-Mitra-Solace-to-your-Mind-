@@ -190,7 +190,7 @@ export default function Login() {
                       type="email"
                       value={formData.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
-                      placeholder="you@university.edu"
+                      placeholder="you@gmail.com or gbu.ac.in"
                       className={`w-full pl-10 pr-4 py-3 border ${
                         errors.email ? 'border-[#DC2626]' : 'border-[#DDD6FE]'
                       } rounded-xl focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED] outline-none transition-colors`}

@@ -56,35 +56,7 @@ export default function AboutUs() {
   return (
     <div className="min-h-screen bg-[#F5F3FF]">
       {/* Hero Section */}
-      <section className="bg-gradient-to-r from-[#4C1D95] to-[#312E81] text-white py-12 md:py-16 animate-on-scroll">
-        <div className="container mx-auto px-4 text-center">
-          <div className="max-w-3xl mx-auto">
-            <div className="flex items-center justify-center mb-3">
-              <div className="w-16 h-16 bg-[#7C3AED] rounded-full flex items-center justify-center">
-                <img 
-                  src="/images/pschylogo.svg" 
-                  alt="Bodhi-Mitra Logo"
-                  className="w-15 h-auto rounded-full max-h-16 object-contain"
-                  onError={(e) => {
-                    e.target.style.display = 'none';
-                    e.target.parentElement.innerHTML = `
-                      <div class="w-16 h-16 bg-[#7C3AED] rounded-full flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-                        </svg>
-                      </div>
-                    `;
-                  }}
-                />
-              </div>
-            </div>
-            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-3 md:mb-4">About Bodhi-Mitra</h1>
-            <p className="text-base md:text-lg lg:text-xl opacity-90 max-w-2xl mx-auto px-2">
-              A student-first mental health initiative by Gautam Buddha University — safe, anonymous, and always here for you.
-            </p>
-          </div>
-        </div>
-      </section>
+      
 
       {/* 🎓 MESSAGES LAYOUT: VC + Our Story */}
       <section className="py-12 md:py-16 animate-on-scroll">
@@ -134,9 +106,40 @@ export default function AboutUs() {
 
             {/* Our Story + Name + GBU (RIGHT) */}
             <div className="space-y-6">
+              <section className="bg-gradient-to-r from-[#4C1D95] to-[#312E81] rounded-xl text-white py-12 md:py-16 animate-on-scroll">
+        <div className="container mx-auto px-4 text-center">
+          <div className="max-w-3xl mx-auto">
+            <div className="flex items-center justify-center mb-3">
+              <div className="w-16 h-16 bg-[#7C3AED] rounded-full flex items-center justify-center">
+                <img 
+                  src="/images/pschylogo.svg" 
+                  alt="Bodhi-Mitra Logo"
+                  className="w-15 h-auto rounded-full max-h-16 object-contain"
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                    e.target.parentElement.innerHTML = `
+                      <div class="w-16 h-16 bg-[#7C3AED] rounded-full flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                        </svg>
+                      </div>
+                    `;
+                  }}
+                />
+              </div>
+            </div>
+            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-3 md:mb-4">About Bodhi-Mitra</h1>
+            <p className="text-base md:text-lg lg:text-xl opacity-90 max-w-2xl mx-auto px-2">
+              A student-first mental health initiative by Gautam Buddha University — safe, anonymous, and always here for you.
+            </p>
+          </div>
+        </div>
+      </section>
               <div className="bg-white rounded-xl p-6 shadow-sm border border-[#DDD6FE]">
+                
                 <div className="flex items-start">
                   <div className="w-2 h-2 bg-[#7C3AED] rounded-full mt-2 mr-4 flex-shrink-0"></div>
+                  
                   <div>
                     <h3 className="text-xl font-bold text-[#312E81] mb-3">Our Story</h3>
                     <p className="text-[#312E81] opacity-90 mb-3">
