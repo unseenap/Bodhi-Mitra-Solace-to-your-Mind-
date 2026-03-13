@@ -95,7 +95,7 @@ export default function Home() {
     {/* Typing Effect Tagline */}
 <div className="typing-container">
   <div className="typing-text">
-    <span>Bodhi-Mitra</span>, Solace to your mind.
+    <span>Bodhi-Mitra</span>, Solace to your mind
   </div>
 </div>
 
@@ -155,7 +155,7 @@ export default function Home() {
             {/* NEW: "Bodhi-Mitra: Solace to your Mind" with left-to-right animation */}
             <div className="writing-container mb-4">
               <div className="writing-text">
-                Bodhi-Mitra: Solace to your mind.
+                Bodhi-Mitra: Solace to your mind
               </div>
             </div>
             
@@ -209,24 +209,40 @@ export default function Home() {
               How Bodhi-Mitra Works
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-              {[
-                { icon: <Users className="w-8 h-8 text-[#7C3AED]" />, title: "Reach Out", desc: "Click Emergency or Talk Now — no registration needed." },
-                { icon: <Clock className="w-8 h-8 text-[#7C3AED]" />, title: "Connect", desc: "Get matched with a psychologist in under 60 seconds." },
-                { icon: <Heart className="w-8 h-8 text-[#7C3AED]" />, title: "Get Support", desc: "Talk safely. Exit anytime. Your privacy is protected." }
-              ].map((step, i) => (
-                <div 
-                  key={i}
-                  className="flex flex-col items-center text-center p-6 bg-white rounded-xl shadow-sm border border-[#DDD6FE] hover:shadow-md transition-shadow duration-300 animate-slide-up opacity-0"
-                  style={{ animationDelay: `${i * 0.2}s`, animationFillMode: 'forwards' }}
-                >
-                  <div className="w-14 h-14 rounded-full bg-[#F5F3FF] flex items-center justify-center mb-4">
-                    {step.icon}
-                  </div>
-                  <h3 className="text-lg font-semibold text-[#312E81] mb-2">{step.title}</h3>
-                  <p className="text-[#6D28D9] opacity-90">{step.desc}</p>
-                </div>
-              ))}
-            </div>
+  {[
+    { 
+      icon: <Users className="w-8 h-8 text-[#7C3AED]" />, 
+      title: "Reach Out", 
+      desc: "Click Emergency or Talk Now — no registration needed.",
+      link: "/experts"
+    },
+    { 
+      icon: <Clock className="w-8 h-8 text-[#7C3AED]" />, 
+      title: "Connect", 
+      desc: "Get matched with a psychologist in under 60 seconds.",
+      link: "/emergency"
+    },
+    { 
+      icon: <Heart className="w-8 h-8 text-[#7C3AED]" />, 
+      title: "Get Support", 
+      desc: "Talk safely. Exit anytime. Your privacy is protected.",
+      link: "/contact"
+    }
+  ].map((step, i) => (
+    <button
+      key={i}
+      onClick={() => window.location.href = step.link}
+      className="flex flex-col items-center text-center p-6 bg-white rounded-xl shadow-sm border border-[#DDD6FE] hover:shadow-md transition-all duration-300 animate-slide-up opacity-0 hover:bg-[#F9F7FE]"
+      style={{ animationDelay: `${i * 0.2}s`, animationFillMode: 'forwards' }}
+    >
+      <div className="w-14 h-14 rounded-full bg-[#F5F3FF] flex items-center justify-center mb-4">
+        {step.icon}
+      </div>
+      <h3 className="text-lg font-semibold text-[#312E81] mb-2">{step.title}</h3>
+      <p className="text-[#6D28D9] opacity-90">{step.desc}</p>
+    </button>
+  ))}
+</div>
           </section>
 
           {/* Trust & Safety */}

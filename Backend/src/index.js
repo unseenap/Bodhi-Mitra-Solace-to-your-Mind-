@@ -45,7 +45,7 @@ app.get('/health', (req, res) => {
 
 const PORT = process.env.PORT || 8000;
 server.listen(PORT, () => {
-  console.log(`✅ Server running on port ${PORT}`);
+  console.log(`✅ Server running on port http://localhost:${PORT}`);
   console.log(`🌍 Client URL: ${process.env.CLIENT_URL}`);
   console.log(`🗄️  Database connected`);
   console.log(`Socket.io initialized`);

@@ -157,7 +157,7 @@ export default function Navbar() {
 
             <div className="w-px h-6 bg-[#DDD6FE] mx-3"></div>
 
-            <button 
+            {/* <button 
               className="p-2 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-full relative transition-colors"
               aria-label="Notifications"
             >
@@ -166,7 +166,7 @@ export default function Navbar() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#DC2626] opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[#DC2626]"></span>
               </span>
-            </button>
+            </button> */}
 
             {/* Conditional Rendering Based on User Role */}
             {user ? (
@@ -279,7 +279,7 @@ export default function Navbar() {
               {user ? (
                 <div className="p-3">
                   {/* Show Dashboard Option for Students */}
-                  {user.role === 'student' && (
+                  {/* {user.role === 'student' && (
                     <button 
                       onClick={handleDashboardClick}
                       className="w-full text-left p-3 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-lg font-medium mb-2"
@@ -287,7 +287,7 @@ export default function Navbar() {
                       <User className="w-5 h-5 text-[#6D28D9] inline mr-2" />
                       Go to Dashboard
                     </button>
-                  )}
+                  )} */}
                   
                   <ProfileMenu user={user} onLogout={handleLogout} />
                 </div>
