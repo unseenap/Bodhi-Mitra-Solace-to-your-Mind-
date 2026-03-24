@@ -1,11 +1,13 @@
 // src/pages/psychologist/Dashboard.jsx
-import React, { useState, useEffect, useContext, useRef } from 'react';
+import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, MessageCircle, User, Mail, Phone,
   CheckCircle, X, LogOut, Edit3, Save, Upload,
   Bell, BellOff, Clock, Send, Video, PhoneCall,
-  Shield, Activity, ChevronRight, Smile, BookOpen
+  Shield, Activity, ChevronRight, Smile, BookOpen,
+  Flag, FileText, Wind, Zap, Download, TrendingUp,
+  AlertCircle, StickyNote, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
@@ -20,6 +22,35 @@ const QUICK_REPLIES = [
   "Can you tell me more?",
   "That sounds really hard",
   "You're not alone in this",
+  "Let's try a grounding exercise",
+  "You're doing great by reaching out",
+];
+
+// Crisis keyword detection
+const CRISIS_KEYWORDS = {
+  critical: ['suicide', 'kill myself', 'end it all', 'want to die', 'no reason to live', 'better off dead'],
+  high: ['self-harm', 'cut myself', 'hurt myself', 'overdose', 'harm myself'],
+  moderate: ['hopeless', 'worthless', 'burden', "can't go on", 'give up', 'no point'],
+};
+
+const detectCrisis = (text) => {
+  const lower = text.toLowerCase();
+  for (const [level, keywords] of Object.entries(CRISIS_KEYWORDS)) {
+    if (keywords.some(kw => lower.includes(kw))) return level;
+  }
+  return null;
+};
+
+const MOOD_ICONS = {
+  anxious: '😰', depressed: '😔', overwhelmed: '😵',
+  angry: '😠', confused: '🤔', okay: '💬'
+};
+
+const CRISIS_RESOURCES = [
+  { id: 'breathing', label: '🌬️ Breathing Exercise', msg: '🌬️ **Box Breathing Exercise**\n\nLet\'s try this together:\n1. Breathe IN for 4 seconds\n2. HOLD for 4 seconds\n3. Breathe OUT for 6 seconds\n4. HOLD for 2 seconds\n\nRepeat 4 times. I\'m right here with you. 💙' },
+  { id: 'grounding', label: '🛡️ Grounding Technique', msg: '🛡️ **5-4-3-2-1 Grounding**\n\nLet\'s bring you back to the present:\n• Name 5 things you can SEE\n• Name 4 things you can TOUCH\n• Name 3 things you can HEAR\n• Name 2 things you can SMELL\n• Name 1 thing you can TASTE\n\nTake your time. I\'m here. 💙' },
+  { id: 'helplines', label: '📞 Share Helplines', msg: '📞 **Crisis Helplines (India)**\n\n• Vandrevala Foundation: 9999 666 555 (24/7)\n• iCall: 91529 87821 (Mon-Sat, 10AM-8PM)\n• Sneha Foundation: 044 2464 0050 (24/7)\n• NIMHANS: 080 4680 4680\n\nYou can call any of these anytime. 💙' },
+  { id: 'affirmations', label: '💙 Affirmations', msg: '💙 **You matter. You are not alone.**\n\n• This feeling is temporary\n• You are stronger than you know\n• Reaching out took courage\n• I am here with you right now\n• One moment at a time is enough\n\nI\'m proud of you for being here. 💙' },
 ];
 
 export default function PsychologistDashboard() {
@@ -45,6 +76,19 @@ export default function PsychologistDashboard() {
   const [profileImg, setProfileImg] = useState(null);
   const [sessionTimer, setSessionTimer] = useState(0);
   const timerRef = useRef(null);
+
+  // NEW: Crisis & context
+  const [riskLevel, setRiskLevel] = useState('low'); // low | moderate | high | critical
+  const [crisisAlert, setCrisisAlert] = useState(null);
+  const [studentContext, setStudentContext] = useState(null);
+
+  // NEW: Session tools
+  const [sessionNotes, setSessionNotes] = useState('');
+  const [showNotes, setShowNotes] = useState(false);
+  const [showFlagDialog, setShowFlagDialog] = useState(false);
+  const [flagReason, setFlagReason] = useState('');
+  const [showContextPanel, setShowContextPanel] = useState(true);
+  const notesAutoSaveRef = useRef(null);
 
   const notify = (msg, type = 'info') => {
     setToast({ msg, type });
@@ -105,7 +149,13 @@ export default function PsychologistDashboard() {
       setPending(prev => prev.find(e => e._id === data.emergencyId) ? prev : [...prev, { _id: data.emergencyId, createdAt: data.timestamp, studentName: data.studentName }]);
       notify('🚨 New emergency request!', 'emergency');
     });
-    socket.on('new-message', (msg) => setMessages(prev => [...prev, msg]));
+    socket.on('new-message', (msg) => {
+      setMessages(prev => [...prev, msg]);
+      // Check for crisis keywords in student messages
+      if (msg.sender?.role === 'student' || msg.senderRole === 'student') {
+        checkCrisis(msg.message);
+      }
+    });
     socket.on('emergency-taken', (data) => setPending(prev => prev.filter(e => e._id !== data.emergencyId)));
     return () => { socket.off('new-emergency'); socket.off('new-message'); socket.off('emergency-taken'); };
   }, [socket, available]);
@@ -163,6 +213,74 @@ export default function PsychologistDashboard() {
     } catch { notify('Failed to update', 'error'); }
   };
 
+  // Crisis detection on incoming messages
+  const checkCrisis = useCallback((text) => {
+    const level = detectCrisis(text);
+    if (level) {
+      setRiskLevel(level);
+      setCrisisAlert({ level, text: text.substring(0, 80) });
+      if (level === 'critical') notify('🚨 CRITICAL: Student may be in danger. Respond immediately.', 'emergency');
+      else if (level === 'high') notify('⚠️ High-risk message detected. Crisis tools available.', 'emergency');
+    }
+  }, []);
+
+  // Auto-save notes
+  useEffect(() => {
+    if (!sessionNotes || !activeSession) return;
+    clearTimeout(notesAutoSaveRef.current);
+    notesAutoSaveRef.current = setTimeout(async () => {
+      try {
+        await fetch(`${API}/api/v1/emergencies/${activeSession._id}/notes`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${tok()}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ notes: sessionNotes })
+        });
+      } catch { /* silent fail */ }
+    }, 3000);
+    return () => clearTimeout(notesAutoSaveRef.current);
+  }, [sessionNotes, activeSession]);
+
+  // Load student context when session starts
+  useEffect(() => {
+    if (!activeSession) { setStudentContext(null); setRiskLevel('low'); setCrisisAlert(null); setSessionNotes(''); return; }
+    const loadContext = async () => {
+      try {
+        const r = await fetch(`${API}/api/v1/emergencies/${activeSession._id}/context`, { headers: { Authorization: `Bearer ${tok()}` } });
+        if (r.ok) { const d = await r.json(); setStudentContext(d.data || d); }
+      } catch { /* context is optional */ }
+    };
+    loadContext();
+  }, [activeSession]);
+
+  const handleSendResource = (resource) => {
+    setDraft(resource.msg);
+    inputRef.current?.focus();
+  };
+
+  const handleFlagStudent = async () => {
+    if (!flagReason) { notify('Please select a reason', 'error'); return; }
+    try {
+      await fetch(`${API}/api/v1/admin/flag-user`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tok()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: activeSession._id, reason: flagReason })
+      });
+      notify('Report submitted to admin', 'success');
+      setShowFlagDialog(false);
+      setFlagReason('');
+    } catch { notify('Failed to submit report', 'error'); }
+  };
+
+  const handleEscalate = async () => {
+    if (!window.confirm('Escalate this session to a senior psychologist?')) return;
+    try {
+      await fetch(`${API}/api/v1/emergencies/${activeSession._id}/escalate`, {
+        method: 'POST', headers: { Authorization: `Bearer ${tok()}` }
+      });
+      notify('Senior psychologist has been notified', 'success');
+    } catch { notify('Failed to escalate', 'error'); }
+  };
+
   if (loading) return (
     <div className="min-h-screen bg-[#F5F3FF] flex items-center justify-center">
       <div className="text-center">
@@ -183,6 +301,43 @@ export default function PsychologistDashboard() {
           {toast.type === 'emergency' && <AlertTriangle className="w-4 h-4" />}
           {toast.type === 'success' && <CheckCircle className="w-4 h-4" />}
           {toast.msg}
+        </div>
+      )}
+
+      {/* ── FLAG DIALOG ── */}
+      {showFlagDialog && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 animate-slide-in">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-[#312E81] flex items-center gap-2">
+                <Flag className="w-5 h-5 text-red-500" />
+                Report Student
+              </h2>
+              <button onClick={() => setShowFlagDialog(false)} className="w-8 h-8 bg-[#F5F3FF] rounded-full flex items-center justify-center">
+                <X className="w-4 h-4 text-[#6D28D9]" />
+              </button>
+            </div>
+            <p className="text-sm text-[#6D28D9] opacity-70 mb-4">This report will be reviewed by admin. The student will not be notified.</p>
+            <div className="space-y-2 mb-5">
+              {['Abusive language', 'Fake emergency', 'Inappropriate content', 'Repeated misuse', 'Other'].map(r => (
+                <button key={r} onClick={() => setFlagReason(r)}
+                  className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium border-2 transition-all
+                    ${flagReason === r ? 'border-red-400 bg-red-50 text-red-700' : 'border-[#DDD6FE] bg-[#F5F3FF] text-[#312E81] hover:border-[#7C3AED]'}`}>
+                  {r}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setShowFlagDialog(false)}
+                className="flex-1 py-3 rounded-xl border border-[#DDD6FE] text-[#6D28D9] font-semibold text-sm hover:bg-[#F5F3FF]">
+                Cancel
+              </button>
+              <button onClick={handleFlagStudent} disabled={!flagReason}
+                className="flex-1 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white font-bold py-3 rounded-xl text-sm transition-colors">
+                Submit Report
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -466,27 +621,128 @@ export default function PsychologistDashboard() {
                         <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full" />
                       </div>
                       <div>
-                        <p className="font-bold text-[#312E81] text-sm">Anonymous Student</p>
+                        <p className="font-bold text-[#312E81] text-sm flex items-center gap-2">
+                          Anonymous Student
+                          {studentContext?.mood && (
+                            <span className="text-base">{MOOD_ICONS[studentContext.mood] || '💬'}</span>
+                          )}
+                        </p>
                         <p className="text-xs text-green-600 font-medium flex items-center gap-1">
                           <span className="w-1.5 h-1.5 bg-green-500 rounded-full inline-block" />
                           Live · {fmtTime(sessionTimer)}
+                          {studentContext?.sessionCount > 1 && (
+                            <span className="ml-2 text-[#6D28D9] opacity-60">· Session #{studentContext.sessionCount}</span>
+                          )}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
+                      {/* Risk level badge */}
+                      <span className={`hidden sm:flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border
+                        ${riskLevel === 'critical' ? 'bg-red-100 text-red-700 border-red-300 animate-pulse' :
+                          riskLevel === 'high' ? 'bg-orange-100 text-orange-700 border-orange-300' :
+                            riskLevel === 'moderate' ? 'bg-yellow-100 text-yellow-700 border-yellow-300' :
+                              'bg-green-100 text-green-700 border-green-200'}`}>
+                        {riskLevel === 'critical' ? '🔴 Critical' : riskLevel === 'high' ? '🟠 High Risk' : riskLevel === 'moderate' ? '🟡 Moderate' : '🟢 Low Risk'}
+                      </span>
                       <button className="w-9 h-9 bg-[#F5F3FF] hover:bg-[#EDE9FE] rounded-full flex items-center justify-center transition-colors" title="Voice Call">
                         <PhoneCall className="w-4 h-4 text-[#7C3AED]" />
                       </button>
                       <button className="w-9 h-9 bg-[#F5F3FF] hover:bg-[#EDE9FE] rounded-full flex items-center justify-center transition-colors" title="Video Call">
                         <Video className="w-4 h-4 text-[#7C3AED]" />
                       </button>
+                      {/* Notes toggle */}
+                      <button onClick={() => setShowNotes(p => !p)}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${showNotes ? 'bg-[#7C3AED] text-white' : 'bg-[#F5F3FF] hover:bg-[#EDE9FE] text-[#7C3AED]'}`} title="Session Notes">
+                        <StickyNote className="w-4 h-4" />
+                      </button>
+                      {/* Flag student */}
+                      <button onClick={() => setShowFlagDialog(true)}
+                        className="w-9 h-9 bg-orange-50 hover:bg-orange-100 text-orange-600 rounded-full flex items-center justify-center transition-colors" title="Flag Student">
+                        <Flag className="w-4 h-4" />
+                      </button>
+                      {/* Escalate */}
+                      {(riskLevel === 'critical' || riskLevel === 'high') && (
+                        <button onClick={handleEscalate}
+                          className="flex items-center gap-1 bg-red-500 hover:bg-red-600 text-white font-bold text-xs px-3 py-2 rounded-xl transition-colors animate-pulse">
+                          <Zap className="w-3.5 h-3.5" />
+                          Escalate
+                        </button>
+                      )}
                       <button onClick={handleEnd}
                         className="flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-[#DC2626] font-semibold text-sm px-4 py-2 rounded-xl transition-colors border border-red-200">
                         <X className="w-4 h-4" />
-                        <span className="hidden sm:inline">End Session</span>
+                        <span className="hidden sm:inline">End</span>
                       </button>
                     </div>
                   </div>
+
+                  {/* Crisis alert banner */}
+                  {crisisAlert && (riskLevel === 'critical' || riskLevel === 'high') && (
+                    <div className={`px-5 py-3 flex items-center justify-between flex-shrink-0 border-b
+                      ${riskLevel === 'critical' ? 'bg-red-50 border-red-200' : 'bg-orange-50 border-orange-200'}`}>
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className={`w-4 h-4 flex-shrink-0 ${riskLevel === 'critical' ? 'text-red-600' : 'text-orange-600'}`} />
+                        <p className={`text-xs font-semibold ${riskLevel === 'critical' ? 'text-red-700' : 'text-orange-700'}`}>
+                          {riskLevel === 'critical' ? '🚨 Critical keyword detected — respond with care' : '⚠️ High-risk message — consider crisis intervention'}
+                        </p>
+                      </div>
+                      <button onClick={() => setCrisisAlert(null)} className="text-gray-400 hover:text-gray-600">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Student context panel */}
+                  {studentContext && (
+                    <div className="bg-[#F5F3FF] border-b border-[#DDD6FE] flex-shrink-0">
+                      <button onClick={() => setShowContextPanel(p => !p)}
+                        className="w-full px-5 py-2 flex items-center justify-between text-xs font-semibold text-[#6D28D9]">
+                        <span className="flex items-center gap-2">
+                          <TrendingUp className="w-3.5 h-3.5" />
+                          Student Context
+                          {studentContext.isUrgent && <span className="bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full text-[10px] font-bold">Urgent</span>}
+                        </span>
+                        {showContextPanel ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+                      {showContextPanel && (
+                        <div className="px-5 pb-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                          <div className="bg-white rounded-xl p-2.5 text-center border border-[#DDD6FE]">
+                            <p className="text-lg font-bold text-[#7C3AED]">{studentContext.sessionCount || 1}</p>
+                            <p className="text-[10px] text-[#6D28D9] opacity-70">Sessions</p>
+                          </div>
+                          <div className="bg-white rounded-xl p-2.5 text-center border border-[#DDD6FE]">
+                            <p className="text-lg">{MOOD_ICONS[studentContext.mood] || '💬'}</p>
+                            <p className="text-[10px] text-[#6D28D9] opacity-70 capitalize">{studentContext.mood || 'Unknown'}</p>
+                          </div>
+                          {studentContext.lastSession && (
+                            <div className="bg-white rounded-xl p-2.5 text-center border border-[#DDD6FE]">
+                              <p className="text-xs font-bold text-[#312E81]">{timeAgo(studentContext.lastSession)}</p>
+                              <p className="text-[10px] text-[#6D28D9] opacity-70">Last session</p>
+                            </div>
+                          )}
+                          <div className={`rounded-xl p-2.5 text-center border ${riskLevel === 'critical' ? 'bg-red-50 border-red-200' : riskLevel === 'high' ? 'bg-orange-50 border-orange-200' : riskLevel === 'moderate' ? 'bg-yellow-50 border-yellow-200' : 'bg-green-50 border-green-200'}`}>
+                            <p className="text-xs font-bold capitalize text-[#312E81]">{riskLevel}</p>
+                            <p className="text-[10px] text-[#6D28D9] opacity-70">Risk level</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Session notes panel */}
+                  {showNotes && (
+                    <div className="bg-yellow-50 border-b border-yellow-200 px-5 py-3 flex-shrink-0">
+                      <p className="text-xs font-bold text-yellow-700 mb-2 flex items-center gap-1">
+                        <StickyNote className="w-3.5 h-3.5" />
+                        Private Session Notes (not visible to student · auto-saved)
+                      </p>
+                      <textarea value={sessionNotes} onChange={e => setSessionNotes(e.target.value)}
+                        placeholder="Document key concerns, techniques used, follow-up recommendations..."
+                        rows={3}
+                        className="w-full px-3 py-2 bg-white border border-yellow-200 rounded-xl text-xs text-[#312E81] outline-none focus:ring-2 focus:ring-yellow-300 resize-none" />
+                    </div>
+                  )}
 
                   {/* Messages */}
                   <div className="flex-1 overflow-y-auto px-4 md:px-6 py-5 space-y-4 bg-[#FAFAFA]">
@@ -500,15 +756,27 @@ export default function PsychologistDashboard() {
                       </div>
                     ) : messages.map((msg, i) => {
                       const mine = msg.sender?._id === user?.id || msg.senderId === user?.id || msg.sender?.role === 'psychologist';
+                      const crisis = !mine ? detectCrisis(msg.message) : null;
                       return (
                         <div key={i} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'}`}>
                           {!mine && (
-                            <div className="w-7 h-7 bg-[#EDE9FE] rounded-full flex items-center justify-center flex-shrink-0">
-                              <User className="w-3.5 h-3.5 text-[#7C3AED]" />
+                            <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${crisis ? 'bg-red-100' : 'bg-[#EDE9FE]'}`}>
+                              {crisis ? <AlertTriangle className="w-3.5 h-3.5 text-red-500" /> : <User className="w-3.5 h-3.5 text-[#7C3AED]" />}
                             </div>
                           )}
                           <div className={`max-w-xs md:max-w-md px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm
-                            ${mine ? 'bg-[#7C3AED] text-white rounded-br-sm' : 'bg-white text-[#312E81] rounded-bl-sm border border-[#DDD6FE]'}`}>
+                            ${mine ? 'bg-[#7C3AED] text-white rounded-br-sm' :
+                              crisis === 'critical' ? 'bg-red-50 text-[#312E81] rounded-bl-sm border-2 border-red-400' :
+                                crisis === 'high' ? 'bg-orange-50 text-[#312E81] rounded-bl-sm border-2 border-orange-400' :
+                                  crisis === 'moderate' ? 'bg-yellow-50 text-[#312E81] rounded-bl-sm border border-yellow-300' :
+                                    'bg-white text-[#312E81] rounded-bl-sm border border-[#DDD6FE]'}`}>
+                            {crisis && (
+                              <p className={`text-[10px] font-bold mb-1 flex items-center gap-1
+                                ${crisis === 'critical' ? 'text-red-600' : crisis === 'high' ? 'text-orange-600' : 'text-yellow-600'}`}>
+                                <AlertTriangle className="w-3 h-3" />
+                                {crisis === 'critical' ? 'Critical keyword' : crisis === 'high' ? 'High-risk keyword' : 'Moderate keyword'}
+                              </p>
+                            )}
                             <p>{msg.message}</p>
                             <p className={`text-[10px] mt-1.5 ${mine ? 'text-white/50 text-right' : 'text-[#6D28D9]/40'}`}>
                               {new Date(msg.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -525,14 +793,27 @@ export default function PsychologistDashboard() {
                     <div ref={chatEndRef} />
                   </div>
 
-                  {/* Quick replies */}
-                  <div className="bg-white border-t border-[#DDD6FE] px-4 py-2 flex gap-2 overflow-x-auto flex-shrink-0">
-                    {QUICK_REPLIES.map(q => (
-                      <button key={q} onClick={() => { setDraft(q); inputRef.current?.focus(); }}
-                        className="flex-shrink-0 text-xs bg-[#F5F3FF] hover:bg-[#EDE9FE] text-[#7C3AED] px-3 py-1.5 rounded-full border border-[#DDD6FE] transition-colors whitespace-nowrap">
-                        {q}
-                      </button>
-                    ))}
+                  {/* Crisis tools + Quick replies */}
+                  <div className="bg-white border-t border-[#DDD6FE] flex-shrink-0">
+                    {/* Crisis tools row */}
+                    <div className="px-4 pt-2 pb-1 flex gap-2 overflow-x-auto border-b border-[#F5F3FF]">
+                      <span className="flex-shrink-0 text-[10px] font-bold text-[#6D28D9] opacity-50 self-center pr-1">TOOLS:</span>
+                      {CRISIS_RESOURCES.map(r => (
+                        <button key={r.id} onClick={() => handleSendResource(r)}
+                          className="flex-shrink-0 text-xs bg-[#EDE9FE] hover:bg-[#DDD6FE] text-[#7C3AED] px-3 py-1.5 rounded-full transition-colors whitespace-nowrap font-medium">
+                          {r.label}
+                        </button>
+                      ))}
+                    </div>
+                    {/* Quick replies row */}
+                    <div className="px-4 py-2 flex gap-2 overflow-x-auto">
+                      {QUICK_REPLIES.map(q => (
+                        <button key={q} onClick={() => { setDraft(q); inputRef.current?.focus(); }}
+                          className="flex-shrink-0 text-xs bg-[#F5F3FF] hover:bg-[#EDE9FE] text-[#7C3AED] px-3 py-1.5 rounded-full border border-[#DDD6FE] transition-colors whitespace-nowrap">
+                          {q}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   {/* Input */}

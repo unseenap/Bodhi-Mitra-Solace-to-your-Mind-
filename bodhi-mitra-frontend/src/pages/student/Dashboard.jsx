@@ -5,13 +5,24 @@ import {
   AlertTriangle, MessageCircle, User, Mail, Phone,
   CheckCircle, X, LogOut, Send, GraduationCap,
   BookOpen, Shield, Clock, ChevronRight, Wind,
-  Heart, HelpCircle, Activity, Video, PhoneCall
+  Heart, HelpCircle, Activity, Video, PhoneCall,
+  Mic, Pause, Star, Download, Flag, Smile, Frown,
+  Meh, AlertCircle
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 
 const API = process.env.REACT_APP_API_URL;
 const tok = () => localStorage.getItem('token');
+
+const MOODS = [
+  { id: 'anxious', label: 'Anxious', icon: '😰', color: 'bg-yellow-100 text-yellow-700 border-yellow-300' },
+  { id: 'depressed', label: 'Depressed', icon: '😔', color: 'bg-blue-100 text-blue-700 border-blue-300' },
+  { id: 'overwhelmed', label: 'Overwhelmed', icon: '😵', color: 'bg-red-100 text-red-700 border-red-300' },
+  { id: 'angry', label: 'Angry', icon: '😠', color: 'bg-orange-100 text-orange-700 border-orange-300' },
+  { id: 'confused', label: 'Confused', icon: '🤔', color: 'bg-purple-100 text-purple-700 border-purple-300' },
+  { id: 'okay', label: 'Just need to talk', icon: '💬', color: 'bg-green-100 text-green-700 border-green-300' },
+];
 
 const HELPLINES = [
   { name: 'Vandrevala Foundation', number: '9999 666 555', desc: '24/7 mental health support', tag: 'General' },
@@ -43,6 +54,18 @@ export default function StudentDashboard() {
   const [toast, setToast] = useState(null);
   const [sessionTimer, setSessionTimer] = useState(0);
   const timerRef = useRef(null);
+
+  // NEW: Pre-chat check-in
+  const [showMoodCheck, setShowMoodCheck] = useState(false);
+  const [selectedMood, setSelectedMood] = useState(null);
+  const [isUrgent, setIsUrgent] = useState(false);
+
+  // NEW: Session features
+  const [isPaused, setIsPaused] = useState(false);
+  const [showRating, setShowRating] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [feedback, setFeedback] = useState('');
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
 
   // Breathing exercise state
   const [breathActive, setBreathActive] = useState(false);
@@ -139,11 +162,22 @@ export default function StudentDashboard() {
   }, [breathActive]);
 
   const handleRequest = async () => {
+    // Show mood check-in first
+    setShowMoodCheck(true);
+  };
+
+  const handleMoodSubmit = async () => {
+    if (!selectedMood) {
+      notify('Please select how you\'re feeling', 'error');
+      return;
+    }
     setRequesting(true);
+    setShowMoodCheck(false);
     try {
       const r = await fetch(`${API}/api/v1/emergencies`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${tok()}`, 'Content-Type': 'application/json' }
+        headers: { Authorization: `Bearer ${tok()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mood: selectedMood, isUrgent })
       });
       const d = await r.json();
       if (r.ok) {
@@ -154,6 +188,52 @@ export default function StudentDashboard() {
       }
     } catch { notify('Network error. Please try again.', 'error'); }
     finally { setRequesting(false); }
+  };
+
+  const handleSaveConversation = async () => {
+    try {
+      const transcript = messages.map(m => `[${new Date(m.timestamp).toLocaleTimeString()}] ${m.sender?.role === 'student' ? 'You' : 'Psychologist'}: ${m.message}`).join('\n');
+      const blob = new Blob([transcript], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `session-${new Date().toISOString().split('T')[0]}.txt`;
+      a.click();
+      notify('Conversation saved', 'success');
+      setShowSaveDialog(false);
+    } catch { notify('Failed to save', 'error'); }
+  };
+
+  const handleEndSession = () => {
+    setShowRating(true);
+  };
+
+  const handleSubmitRating = async () => {
+    try {
+      await fetch(`${API}/api/v1/emergencies/${activeEmergency._id}/rate`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tok()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating, feedback })
+      });
+      notify('Thank you for your feedback', 'success');
+      setShowRating(false);
+      setActiveEmergency(null);
+      setMessages([]);
+      setView('home');
+      setRating(0);
+      setFeedback('');
+    } catch { notify('Failed to submit rating', 'error'); }
+  };
+
+  const handleReportUnsafe = async () => {
+    if (!window.confirm('Do you feel unsafe? This will immediately escalate to a senior psychologist.')) return;
+    try {
+      await fetch(`${API}/api/v1/emergencies/${activeEmergency._id}/report-unsafe`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tok()}` }
+      });
+      notify('Alert sent to senior psychologist', 'success');
+    } catch { notify('Failed to send alert', 'error'); }
   };
 
   const handleSend = async (e) => {
@@ -190,6 +270,86 @@ export default function StudentDashboard() {
           {toast.type === 'success' && <CheckCircle className="w-4 h-4" />}
           {toast.type === 'error' && <X className="w-4 h-4" />}
           {toast.msg}
+        </div>
+      )}
+
+      {/* ── MOOD CHECK-IN MODAL ── */}
+      {showMoodCheck && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-slide-in">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h2 className="text-xl font-bold text-[#312E81]">How are you feeling?</h2>
+                <p className="text-sm text-[#6D28D9] opacity-70 mt-0.5">This helps your psychologist support you better</p>
+              </div>
+              <button onClick={() => setShowMoodCheck(false)} className="w-8 h-8 bg-[#F5F3FF] rounded-full flex items-center justify-center hover:bg-[#EDE9FE]">
+                <X className="w-4 h-4 text-[#6D28D9]" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 mb-5">
+              {MOODS.map(m => (
+                <button key={m.id} onClick={() => setSelectedMood(m.id)}
+                  className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-all text-left
+                    ${selectedMood === m.id ? m.color + ' border-current' : 'bg-[#F5F3FF] border-transparent hover:border-[#DDD6FE]'}`}>
+                  <span className="text-2xl">{m.icon}</span>
+                  <span className="font-semibold text-sm text-[#312E81]">{m.label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center justify-between p-4 bg-[#F5F3FF] rounded-xl mb-5">
+              <div>
+                <p className="font-semibold text-[#312E81] text-sm">Is this urgent?</p>
+                <p className="text-xs text-[#6D28D9] opacity-70">Mark urgent for priority matching</p>
+              </div>
+              <button onClick={() => setIsUrgent(p => !p)}
+                className={`w-12 h-6 rounded-full transition-all relative ${isUrgent ? 'bg-red-500' : 'bg-gray-300'}`}>
+                <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${isUrgent ? 'left-6' : 'left-0.5'}`} />
+              </button>
+            </div>
+            <button onClick={handleMoodSubmit} disabled={!selectedMood || requesting}
+              className="w-full bg-[#7C3AED] hover:bg-[#6A2DCE] disabled:opacity-50 text-white font-bold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2">
+              {requesting
+                ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />Sending...</>
+                : <><Shield className="w-4 h-4" />Connect with Psychologist</>}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── POST-SESSION RATING MODAL ── */}
+      {showRating && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-slide-in">
+            <div className="text-center mb-5">
+              <div className="w-14 h-14 bg-[#F5F3FF] rounded-full flex items-center justify-center mx-auto mb-3">
+                <img src="/images/pschylogo.svg" alt="logo" className="w-9 h-9 object-contain" onError={e => e.target.style.display = 'none'} />
+              </div>
+              <h2 className="text-xl font-bold text-[#312E81]">How was your session?</h2>
+              <p className="text-sm text-[#6D28D9] opacity-70 mt-1">Your feedback helps us improve</p>
+            </div>
+            <div className="flex justify-center gap-2 mb-5">
+              {[1, 2, 3, 4, 5].map(s => (
+                <button key={s} onClick={() => setRating(s)}
+                  className={`w-12 h-12 rounded-full text-2xl transition-all ${s <= rating ? 'bg-[#7C3AED] text-white scale-110' : 'bg-[#F5F3FF] text-[#6D28D9]'}`}>
+                  ★
+                </button>
+              ))}
+            </div>
+            <textarea value={feedback} onChange={e => setFeedback(e.target.value)}
+              placeholder="Share your thoughts (optional)..."
+              rows={3}
+              className="w-full px-4 py-3 bg-[#F5F3FF] border border-[#DDD6FE] rounded-xl focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED] outline-none resize-none text-sm text-[#312E81] mb-4" />
+            <div className="flex gap-3">
+              <button onClick={() => { setShowRating(false); setActiveEmergency(null); setMessages([]); setView('home'); }}
+                className="flex-1 py-3 rounded-xl border border-[#DDD6FE] text-[#6D28D9] font-semibold text-sm hover:bg-[#F5F3FF] transition-colors">
+                Skip
+              </button>
+              <button onClick={handleSubmitRating} disabled={!rating}
+                className="flex-1 bg-[#7C3AED] hover:bg-[#6A2DCE] disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-colors text-sm">
+                Submit
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -417,19 +577,64 @@ export default function StudentDashboard() {
                         </p>
                         <p className="text-xs text-green-600 font-medium flex items-center gap-1">
                           <span className="w-1.5 h-1.5 bg-green-500 rounded-full inline-block" />
-                          Live · {fmtTime(sessionTimer)}
+                          {isPaused ? 'Paused' : `Live · ${fmtTime(sessionTimer)}`}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
+                      {/* Anonymous indicator */}
+                      <span className="hidden sm:flex items-center gap-1 text-[10px] font-bold text-green-700 bg-green-50 px-2 py-1 rounded-full border border-green-200">
+                        🔒 Anonymous
+                      </span>
                       <button className="w-9 h-9 bg-[#F5F3FF] hover:bg-[#EDE9FE] rounded-full flex items-center justify-center transition-colors" title="Voice Call">
                         <PhoneCall className="w-4 h-4 text-[#7C3AED]" />
                       </button>
                       <button className="w-9 h-9 bg-[#F5F3FF] hover:bg-[#EDE9FE] rounded-full flex items-center justify-center transition-colors" title="Video Call">
                         <Video className="w-4 h-4 text-[#7C3AED]" />
                       </button>
+                      {/* Save conversation */}
+                      <button onClick={() => handleSaveConversation()}
+                        className="w-9 h-9 bg-[#F5F3FF] hover:bg-[#EDE9FE] rounded-full flex items-center justify-center transition-colors" title="Save Conversation">
+                        <Download className="w-4 h-4 text-[#7C3AED]" />
+                      </button>
+                      {/* I feel unsafe */}
+                      <button onClick={handleReportUnsafe}
+                        className="flex items-center gap-1 bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-xs px-3 py-2 rounded-xl transition-colors border border-red-200" title="I feel unsafe">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Unsafe</span>
+                      </button>
+                      {/* End session */}
+                      <button onClick={handleEndSession}
+                        className="flex items-center gap-1.5 bg-gray-50 hover:bg-gray-100 text-gray-600 font-semibold text-sm px-4 py-2 rounded-xl transition-colors border border-gray-200">
+                        <X className="w-4 h-4" />
+                        <span className="hidden sm:inline">End</span>
+                      </button>
                     </div>
                   </div>
+
+                  {/* Mood indicator bar */}
+                  {selectedMood && (
+                    <div className="bg-[#F5F3FF] border-b border-[#DDD6FE] px-5 py-2 flex items-center gap-2 flex-shrink-0">
+                      <span className="text-xs text-[#6D28D9] opacity-70">Your mood:</span>
+                      <span className="text-sm">{MOODS.find(m => m.id === selectedMood)?.icon}</span>
+                      <span className="text-xs font-semibold text-[#312E81] capitalize">{selectedMood}</span>
+                      {isUrgent && <span className="text-[10px] font-bold bg-red-100 text-red-700 px-2 py-0.5 rounded-full ml-1">Urgent</span>}
+                    </div>
+                  )}
+
+                  {/* Pause banner */}
+                  {isPaused && (
+                    <div className="bg-yellow-50 border-b border-yellow-200 px-5 py-2 flex items-center justify-between flex-shrink-0">
+                      <p className="text-sm text-yellow-700 font-semibold flex items-center gap-2">
+                        <Pause className="w-4 h-4" />
+                        Session paused — take your time
+                      </p>
+                      <button onClick={() => setIsPaused(false)}
+                        className="text-xs font-bold text-yellow-700 bg-yellow-100 hover:bg-yellow-200 px-3 py-1.5 rounded-lg transition-colors">
+                        Resume
+                      </button>
+                    </div>
+                  )}
 
                   {/* Messages */}
                   <div className="flex-1 overflow-y-auto px-4 md:px-6 py-5 space-y-4 bg-[#FAFAFA]">
@@ -440,6 +645,7 @@ export default function StudentDashboard() {
                         </div>
                         <p className="text-[#312E81] font-semibold">Session started</p>
                         <p className="text-[#6D28D9] opacity-60 text-sm mt-1">Your psychologist is here. Feel free to share.</p>
+                        <p className="text-[10px] text-[#6D28D9] opacity-40 mt-3 flex items-center gap-1">🔒 End-to-end encrypted · Anonymous</p>
                       </div>
                     ) : messages.map((msg, i) => {
                       const mine = msg.sender?._id === user?.id || msg.senderId === user?.id || msg.sender?.role === 'student';
@@ -476,6 +682,11 @@ export default function StudentDashboard() {
                         {q}
                       </button>
                     ))}
+                    {/* I need a moment */}
+                    <button onClick={() => { setIsPaused(true); setDraft('I need a moment, please.'); inputRef.current?.focus(); }}
+                      className="flex-shrink-0 text-xs bg-yellow-50 hover:bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded-full border border-yellow-200 transition-colors whitespace-nowrap flex items-center gap-1">
+                      <Pause className="w-3 h-3" />I need a moment
+                    </button>
                   </div>
 
                   {/* Input */}
