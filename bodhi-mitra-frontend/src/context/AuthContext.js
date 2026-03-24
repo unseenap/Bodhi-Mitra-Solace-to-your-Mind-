@@ -28,7 +28,7 @@ export const AuthProvider = ({ children, navigate }) => {
     // localStorage.setItem('token', data.token);
     const userData = data.data.user;
     setUser(userData);
-    
+
     // Role-based redirect AFTER login
     if (userData.role === 'psychologist') {
       navigate('/psychologist');
