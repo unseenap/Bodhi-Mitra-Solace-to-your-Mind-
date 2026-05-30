@@ -12,13 +12,13 @@ const otpSchema = new mongoose.Schema({
     type: String,
     required: true
   },
-  expiresAt: {
+  createdAt: {
     type: Date,
-    required: true,
-    index: { expireAfterSeconds: 0 }
+    default: Date.now,
+    expires: 600 // TTL: auto-delete after 600 seconds (10 minutes)
   }
 }, {
-  timestamps: true
+  timestamps: false // disable auto timestamps to control createdAt ourselves
 });
 
 export default mongoose.model('OTP', otpSchema);

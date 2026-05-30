@@ -13,34 +13,39 @@ export const AuthProvider = ({ children, navigate }) => {
       fetch(`${process.env.REACT_APP_API_URL}/api/v1/auth/me`, {
         headers: { Authorization: `Bearer ${token}` }
       })
-        .then(res => res.json())
-        .then(data => {
-          setUser(data.user);
+        .then(res => {
+          if (!res.ok) throw new Error('Unauthorized');
+          return res.json();
         })
-        .catch(() => logout())
+        .then(data => {
+          // backend returns { success, data: { user: {...} } }
+          setUser(data.data?.user || data.user || null);
+        })
+        .catch(() => {
+          localStorage.removeItem('token');
+          setUser(null);
+        })
         .finally(() => setLoading(false));
     } else {
       setLoading(false);
     }
   }, []);
 
-  const login = async (data) => {
-    // localStorage.setItem('token', data.token);
-    const userData = data.data.user;
+  const login = (data) => {
+    const token = data.token;
+    const userData = data.data?.user || data.user;
+
+    // Persist token so reload keeps the session
+    if (token) localStorage.setItem('token', token);
     setUser(userData);
 
-    // Role-based redirect AFTER login
-    if (userData.role === 'psychologist') {
-      navigate('/psychologist');
-    } else if (userData.role === 'admin') {
-      navigate('/admin');
-    }
-    // For students: stay on current page (homepage)
+    if (userData?.role === 'psychologist') navigate('/psychologist');
+    else if (userData?.role === 'admin') navigate('/admin');
+    // students stay on current page
   };
 
   const logout = () => {
-    // localStorage.removeItem('token');
-    // localStorage.removeItem('user');
+    localStorage.removeItem('token');
     setUser(null);
     navigate('/login');
   };

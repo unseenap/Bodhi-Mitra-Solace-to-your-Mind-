@@ -1,322 +1,230 @@
 // src/components/layout/Navbar.jsx
-import React, { useState, useContext } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useContext, useEffect, useRef } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import ProfileMenu from './ProfileMenu';
-import { 
-  Heart, 
-  Bell, 
-  User, 
-  LogIn, 
-  Menu, 
-  X,
-  Info,
-  HelpCircle,
-  Shield,
-  Mail,
-  Users2
+import {
+  User, LogIn, Menu, X, Info, HelpCircle,
+  Shield, Mail, Users2, LayoutDashboard, UserPlus
 } from 'lucide-react';
+
+const NAV_LINKS = [
+  { to: '/about', icon: Info, label: 'About Us' },
+  { to: '/experts', icon: Users2, label: 'Our Experts' },
+  { to: '/faq', icon: HelpCircle, label: 'Assessment' },
+  { to: '/contact', icon: Mail, label: 'Contact' },
+  { to: '/privacy', icon: Shield, label: 'Privacy' },
+  { to: '/faq', icon: HelpCircle, label: 'FAQ' },
+];
 
 export default function Navbar() {
   const { user, logout } = useContext(AuthContext);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const drawerRef = useRef(null);
 
-  const handleLogin = () => {
-    navigate('/login');
-    setIsMenuOpen(false);
+  // Shrink navbar on scroll
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Close drawer on route change
+  useEffect(() => { setOpen(false); }, [location.pathname]);
+
+  // Close drawer on outside click
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e) => { if (drawerRef.current && !drawerRef.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  // Prevent body scroll when drawer open
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [open]);
+
+  const toDashboard = () => {
+    const paths = { student: '/student', psychologist: '/psychologist', admin: '/admin' };
+    navigate(paths[user?.role] || '/');
   };
 
-  const handleRegister = () => {
-    navigate('/register');
-    setIsMenuOpen(false);
-  };
-
-  const handleLogout = () => {
-    logout();
-    setIsMenuOpen(false);
-  };
-
-  const handleDashboardClick = () => {
-    if (user?.role === 'student') {
-      navigate('/student');
-    } else if (user?.role === 'psychologist') {
-      navigate('/psychologist');
-    } else if (user?.role === 'admin') {
-      navigate('/admin');
-    }
-    setIsMenuOpen(false);
-  };
+  const isActive = (to) => location.pathname === to;
 
   return (
-    <nav className="bg-white shadow-sm border-b border-[#DDD6FE] sticky top-0 z-40">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2 group" onClick={() => setIsMenuOpen(false)}>
-            <img 
-              src="/images/logo.svg" 
-              alt="Bodhi-Mitra Logo"
-              className="w-12 h-auto rounded-full max-h-16 object-contain"
-              onError={(e) => {
-                e.target.style.display = 'none';
-                e.target.parentElement.innerHTML = `
-                  <div class="w-16 h-16 bg-[#7C3AED] rounded-full flex items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-                    </svg>
-                  </div>
-                `;
-              }}
-            />
-            <div className="w-px h-10 bg-[#DDD6FE] mx-3"></div>
-            <div className="w-13 h-12 rounded-full overflow-hidden flex items-center justify-center border-2 border-[#ffffff]/20">
-              <img 
-                src="/images/pschylogo.svg" 
-                alt="Bodhi-Mitra Logo"
-                className="w-14 h-auto rounded-full max-h-16 object-contain"
-                onError={(e) => {
-                  e.target.style.display = 'none';
-                  e.target.parentElement.innerHTML = `
-                    <div class="w-16 h-16 bg-[#7C3AED] rounded-full flex items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-                      </svg>
-                    </div>
-                  `;
-                }}
-              />
-            </div>
-            <img 
-              src="/images/bodhi-logo.svg" 
-              alt="Bodhi-Mitra Logo"
-              className="w-15 h-10 rounded-full max-h-16 object-contain"
-              onError={(e) => {
-                e.target.style.display = 'none';
-                e.target.parentElement.innerHTML = `
-                  <div class="w-16 h-16 bg-[#7C3AED] rounded-full flex items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-                    </svg>
-                  </div>
-                `;
-              }}
-            />
+    <>
+      <nav className={`bg-white border-b border-[#DDD6FE] sticky top-0 z-50 transition-all duration-300 ${scrolled ? 'shadow-md h-14' : 'shadow-sm h-16'}`}>
+        <div className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between gap-4">
+
+          {/* ── LOGO ── */}
+          <Link to="/" className="flex items-center gap-2 flex-shrink-0" onClick={() => setOpen(false)}>
+            <img src="/images/logo.svg" alt="GBU" className={`rounded-full object-contain transition-all duration-300 ${scrolled ? 'h-8 w-8' : 'h-10 w-10'}`}
+              onError={e => e.target.style.display = 'none'} />
+            <div className="w-px h-7 bg-[#DDD6FE]" />
+            <img src="/images/pschylogo.svg" alt="Bodhi" className={`rounded-full object-contain transition-all duration-300 ${scrolled ? 'h-8 w-8' : 'h-10 w-10'}`}
+              onError={e => e.target.style.display = 'none'} />
+            <img src="/images/bodhi-logo.svg" alt="Bodhi-Mitra" className={`object-contain transition-all duration-300 ${scrolled ? 'h-7' : 'h-9'}`}
+              onError={e => e.target.style.display = 'none'} />
           </Link>
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center space-x-5">
-            <Link 
-              to="/about" 
-              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-            >
-              <Info className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
-              <span>About Us</span>
-            </Link>
-            <Link 
-              to="/experts"
-              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-            >
-              <Users2 className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
-              <span>Meet Our Experts</span>
-            </Link>
-            <Link 
-              to="/faq"
-              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-            >
-              <HelpCircle className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
-              <span>Assesment</span>
-            </Link>
-            <Link 
-              to="/contact"
-              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-            >
-              <Mail className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
-              <span>Contact</span>
-            </Link>
-            <Link 
-              to="/privacy"
-              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-            >
-              <Shield className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
-              <span>Privacy</span>
-            </Link>
-            <Link 
-              to="/faq"
-              className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-            >
-              <HelpCircle className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED] group-hover:scale-110 transition-transform" />
-              <span>FAQ</span>
-            </Link>
-            
-            
-            
-            
+          {/* ── DESKTOP NAV ── */}
+          <div className="hidden lg:flex items-center gap-0.5 flex-1 justify-center">
+            {NAV_LINKS.map(({ to, icon: Icon, label }) => (
+              <Link key={label} to={to}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all whitespace-nowrap
+                  ${isActive(to)
+                    ? 'bg-[#F5F3FF] text-[#7C3AED]'
+                    : 'text-[#4C1D95] hover:text-[#7C3AED] hover:bg-[#F5F3FF]'}`}>
+                <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+                {label}
+              </Link>
+            ))}
+          </div>
 
-            
-
-            <div className="w-px h-6 bg-[#DDD6FE] mx-3"></div>
-
-            {/* <button 
-              className="p-2 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-full relative transition-colors"
-              aria-label="Notifications"
-            >
-              <Bell className="w-5 h-5 text-[#6D28D9]" />
-              <span className="absolute -top-1 -right-1 w-3 h-3">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#DC2626] opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#DC2626]"></span>
-              </span>
-            </button> */}
-
-            {/* Conditional Rendering Based on User Role */}
+          {/* ── DESKTOP AUTH ── */}
+          <div className="hidden lg:flex items-center gap-1.5 flex-shrink-0">
+            <div className="w-px h-5 bg-[#DDD6FE]" />
             {user ? (
               <>
-                {/* Show Dashboard Icon Only for Students */}
-                {user.role === 'student' && (
-                  <button 
-                    onClick={handleDashboardClick}
-                    className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-                    title="Go to Dashboard"
-                  >
-                    <User className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED]" />
-                    <span>Dashboard</span>
-                  </button>
-                )}
-                
-                {/* Profile Menu for All Logged-in Users */}
-                <ProfileMenu user={user} onLogout={handleLogout} />
+                <button onClick={toDashboard}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-[#4C1D95] hover:text-[#7C3AED] hover:bg-[#F5F3FF] transition-all whitespace-nowrap">
+                  <LayoutDashboard className="w-3.5 h-3.5" />
+                  Dashboard
+                </button>
+                <ProfileMenu user={user} onLogout={() => { logout(); }} />
               </>
             ) : (
               <>
-                <button 
-                  onClick={handleLogin} 
-                  className="flex items-center gap-1 text-[#4C1D95] hover:text-[#7C3AED] font-medium transition-colors group"
-                >
-                  <LogIn className="w-4 h-4 text-[#6D28D9] group-hover:text-[#7C3AED]" />
+                <button onClick={() => navigate('/login')}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-[#4C1D95] hover:text-[#7C3AED] hover:bg-[#F5F3FF] transition-all">
+                  <LogIn className="w-3.5 h-3.5" />
                   Login
                 </button>
-                
-                <button 
-                  onClick={handleRegister} 
-                  className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-sm hover:shadow"
-                >
+                <button onClick={() => navigate('/register')}
+                  className="flex items-center gap-1.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition-all shadow-sm">
+                  <UserPlus className="w-3.5 h-3.5" />
                   Register
                 </button>
               </>
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <button 
-            className="md:hidden p-2 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-lg transition-colors"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-          >
-            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6 text-[#6D28D9]" />}
-          </button>
-        </div>
-
-        {/* Mobile Menu */}
-        {isMenuOpen && (
-          <div className="md:hidden py-4 border-t border-[#DDD6FE]">
-            <div className="flex flex-col space-y-2">
-              <Link 
-                to="/about"
-                className="flex items-center gap-3 p-3 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-lg font-medium"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <Info className="w-5 h-5 text-[#6D28D9]" />
-                About Bodhi-Mitra
-              </Link>
-              
-              <Link 
-                to="/faq"
-                className="flex items-center gap-3 p-3 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-lg font-medium"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <HelpCircle className="w-5 h-5 text-[#6D28D9]" />
-                FAQs
-              </Link>
-              
-              <Link 
-                to="/privacy"
-                className="flex items-center gap-3 p-3 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-lg font-medium"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <Shield className="w-5 h-5 text-[#6D28D9]" />
-                Privacy & Safety
-              </Link>
-              
-              <Link 
-                to="/contact"
-                className="flex items-center gap-3 p-3 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-lg font-medium"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <Mail className="w-5 h-5 text-[#6D28D9]" />
-                Contact Us
-              </Link>
-
-              <Link 
-                to="/experts"
-                className="flex items-center gap-3 p-3 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-lg font-medium"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <Users2 className="w-5 h-5 text-[#6D28D9]" />
-                Meet Our Experts
-              </Link>
-
-              <div className="border-t border-[#DDD6FE] my-2"></div>
-
-              <button 
-                className="flex items-center gap-3 p-3 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-lg"
-                aria-label="Notifications"
-              >
-                <Bell className="w-5 h-5 text-[#6D28D9]" />
-                Notifications
-                <span className="ml-auto w-2 h-2 bg-[#DC2626] rounded-full"></span>
+          {/* ── MOBILE RIGHT ── */}
+          <div className="lg:hidden flex items-center gap-2">
+            {user && (
+              <button onClick={toDashboard}
+                className="p-2 rounded-lg text-[#7C3AED] hover:bg-[#F5F3FF] transition-colors">
+                <LayoutDashboard className="w-5 h-5" />
               </button>
-              
-              {/* Mobile Conditional Rendering */}
-              {user ? (
-                <div className="p-3">
-                  {/* Show Dashboard Option for Students */}
-                  {/* {user.role === 'student' && (
-                    <button 
-                      onClick={handleDashboardClick}
-                      className="w-full text-left p-3 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-lg font-medium mb-2"
-                    >
-                      <User className="w-5 h-5 text-[#6D28D9] inline mr-2" />
-                      Go to Dashboard
-                    </button>
-                  )} */}
-                  
-                  <ProfileMenu user={user} onLogout={handleLogout} />
-                </div>
-              ) : (
-                <div className="flex flex-col space-y-2 p-3">
-                  <button 
-                    onClick={() => {
-                      handleLogin();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full text-left p-3 text-[#4C1D95] hover:bg-[#F5F3FF] rounded-lg font-medium"
-                  >
-                    Login
-                  </button>
-                  <button 
-                    onClick={() => {
-                      handleRegister();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white p-3 rounded-lg font-medium transition-colors"
-                  >
-                    Register
-                  </button>
-                </div>
-              )}
-            </div>
+            )}
+            <button onClick={() => setOpen(p => !p)}
+              className="p-2 rounded-lg text-[#4C1D95] hover:bg-[#F5F3FF] transition-colors"
+              aria-label="Toggle menu">
+              {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
-        )}
+
+        </div>
+      </nav>
+
+      {/* ── MOBILE DRAWER OVERLAY ── */}
+      <div className={`lg:hidden fixed inset-0 z-40 transition-all duration-300 ${open ? 'visible' : 'invisible'}`}>
+        {/* Backdrop */}
+        <div className={`absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
+          onClick={() => setOpen(false)} />
+
+        {/* Drawer */}
+        <div ref={drawerRef}
+          className={`absolute top-0 right-0 h-full w-72 bg-white shadow-2xl flex flex-col transition-transform duration-300 ease-out
+            ${open ? 'translate-x-0' : 'translate-x-full'}`}>
+
+          {/* Drawer header */}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#DDD6FE] bg-gradient-to-r from-[#4C1D95] to-[#7C3AED]">
+            <div className="flex items-center gap-2">
+              <img src="/images/pschylogo.svg" alt="logo" className="w-8 h-8 object-contain rounded-full"
+                onError={e => e.target.style.display = 'none'} />
+              <span className="text-white font-bold">Bodhi-Mitra</span>
+            </div>
+            <button onClick={() => setOpen(false)} className="text-white/80 hover:text-white p-1 rounded-lg">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* User info strip */}
+          {user && (
+            <div className="px-5 py-3 bg-[#F5F3FF] border-b border-[#DDD6FE] flex items-center gap-3">
+              <div className="w-9 h-9 bg-[#7C3AED] rounded-full flex items-center justify-center flex-shrink-0">
+                <User className="w-4 h-4 text-white" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-[#312E81] text-sm truncate">{user.name}</p>
+                <p className="text-xs text-[#6D28D9] capitalize">{user.role}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Nav links */}
+          <div className="flex-1 overflow-y-auto py-3 px-3">
+            <p className="text-xs font-semibold text-[#6D28D9]/50 uppercase tracking-wider px-3 mb-2">Navigation</p>
+            {NAV_LINKS.map(({ to, icon: Icon, label }) => (
+              <Link key={label} to={to} onClick={() => setOpen(false)}
+                className={`flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium mb-1 transition-all
+                  ${isActive(to)
+                    ? 'bg-[#F5F3FF] text-[#7C3AED]'
+                    : 'text-[#4C1D95] hover:bg-[#F5F3FF] hover:text-[#7C3AED]'}`}>
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0
+                  ${isActive(to) ? 'bg-[#7C3AED]' : 'bg-[#F5F3FF]'}`}>
+                  <Icon className={`w-4 h-4 ${isActive(to) ? 'text-white' : 'text-[#7C3AED]'}`} />
+                </div>
+                {label}
+              </Link>
+            ))}
+
+            {user && (
+              <>
+                <div className="border-t border-[#DDD6FE] my-3" />
+                <p className="text-xs font-semibold text-[#6D28D9]/50 uppercase tracking-wider px-3 mb-2">Account</p>
+                <button onClick={() => { toDashboard(); setOpen(false); }}
+                  className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-[#4C1D95] hover:bg-[#F5F3FF] hover:text-[#7C3AED] transition-all mb-1">
+                  <div className="w-8 h-8 bg-[#F5F3FF] rounded-lg flex items-center justify-center flex-shrink-0">
+                    <LayoutDashboard className="w-4 h-4 text-[#7C3AED]" />
+                  </div>
+                  Dashboard
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Drawer footer auth */}
+          <div className="px-4 py-4 border-t border-[#DDD6FE]">
+            {user ? (
+              <button onClick={() => { logout(); setOpen(false); }}
+                className="w-full flex items-center justify-center gap-2 bg-red-50 hover:bg-red-100 text-[#DC2626] font-semibold py-3 rounded-xl text-sm transition-colors border border-red-200">
+                <X className="w-4 h-4" />
+                Sign Out
+              </button>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <button onClick={() => { navigate('/login'); setOpen(false); }}
+                  className="w-full flex items-center justify-center gap-2 border border-[#DDD6FE] text-[#4C1D95] font-semibold py-3 rounded-xl text-sm hover:bg-[#F5F3FF] transition-colors">
+                  <LogIn className="w-4 h-4" />
+                  Login
+                </button>
+                <button onClick={() => { navigate('/register'); setOpen(false); }}
+                  className="w-full flex items-center justify-center gap-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold py-3 rounded-xl text-sm transition-colors shadow-sm">
+                  <UserPlus className="w-4 h-4" />
+                  Register
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-    </nav>
+    </>
   );
 }

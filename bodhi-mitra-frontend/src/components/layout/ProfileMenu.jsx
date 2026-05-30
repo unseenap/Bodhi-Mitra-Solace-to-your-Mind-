@@ -37,13 +37,13 @@ export default function ProfileMenu({ user, onLogout }) {
             <p className="text-xs text-[#6D28D9] truncate">{user.email}</p>
           </div>
           <div className="py-1">
-            <button
+            {/* <button
               onClick={goToDashboard}
               className="w-full text-left px-4 py-2 text-sm text-[#312E81] hover:bg-[#F5F3FF] flex items-center space-x-2"
             >
               <Settings className="w-4 h-4" />
               <span>Dashboard</span>
-            </button>
+            </button> */}
             <button
               onClick={() => {
                 onLogout();

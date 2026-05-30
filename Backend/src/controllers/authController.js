@@ -75,14 +75,16 @@ export const registerStudent = async (req, res, next) => {
     });
 
     const otp = generateOTP();
-    await sendOTPEmail(email, otp);
     const hashedOtp = await hashOTP(otp);
 
-    await OTP.create({
-      email,
-      hashedOtp,
-      expiresAt: new Date(Date.now() + 5 * 60 * 1000)
-    });
+    // Save OTP first, then send email
+    await OTP.create({ email, hashedOtp });
+
+    try {
+      await sendOTPEmail(email, otp);
+    } catch (emailErr) {
+      console.error('Email send failed:', emailErr.message);
+    }
 
     res.status(201).json({
       success: true,
@@ -112,15 +114,23 @@ export const requestOTP = async (req, res, next) => {
       });
     }
 
+    // Delete any existing OTPs for this email first
+    await OTP.deleteMany({ email });
+
     const otp = generateOTP();
-    await sendOTPEmail(email, otp);
     const hashedOtp = await hashOTP(otp);
 
-    await OTP.create({
-      email,
-      hashedOtp,
-      expiresAt: new Date(Date.now() + 5 * 60 * 1000)
-    });
+    // Save OTP to DB first, then send email
+    const savedOTP = await OTP.create({ email, hashedOtp });
+    console.log(`[requestOTP] Saved OTP for ${email}, id=${savedOTP._id}, createdAt=${savedOTP.createdAt}`);
+
+    // Send email — if it fails, OTP is still saved so we can retry
+    try {
+      await sendOTPEmail(email, otp);
+    } catch (emailErr) {
+      console.error('Email send failed:', emailErr.message);
+      // Still respond success — OTP is saved, user can check spam or retry
+    }
 
     res.status(200).json({
       success: true,
@@ -135,19 +145,19 @@ export const verifyOTP = async (req, res, next) => {
   try {
     const { email, otp } = req.body;
 
+    console.log(`[verifyOTP] email=${email}, otp=${otp}`);
+
+    // Find all OTP records for this email for debugging
+    const allRecords = await OTP.find({ email });
+    console.log(`[verifyOTP] Found ${allRecords.length} OTP records for ${email}:`,
+      allRecords.map(r => ({ id: r._id, expiresAt: r.expiresAt, now: new Date() }))
+    );
+
     const otpRecord = await OTP.findOne({ email }).sort({ createdAt: -1 });
     if (!otpRecord) {
       return res.status(400).json({
         success: false,
         message: 'No OTP request found. Please request a new OTP'
-      });
-    }
-
-    if (otpRecord.expiresAt < new Date()) {
-      await OTP.deleteOne({ _id: otpRecord._id });
-      return res.status(400).json({
-        success: false,
-        message: 'OTP expired. Please request a new one'
       });
     }
 
